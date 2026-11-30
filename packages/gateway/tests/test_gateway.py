@@ -87,3 +87,28 @@ def test_metrics_exposed():
                json={"messages": [{"role": "user", "content": "hello there"}]})
         m = c.get("/metrics").text
         assert "gw_requests_total" in m
+
+
+def test_cache_key_is_shared_across_router_instances():
+    # The store is shared by every worker, so the key must be a content hash.
+    # A second router (standing in for a second worker) hits what the first wrote.
+    import asyncio
+
+    from gateway.router import AsyncRouter
+    from gateway.store import MemoryStore
+    from router.cache import cache_key
+    from router.types import CompletionRequest
+
+    prompt = "What is the capital of France?"
+    store = MemoryStore()
+
+    async def run():
+        first = await AsyncRouter(store).route(CompletionRequest(prompt=prompt))
+        stored = await store.get(f"cache:{cache_key(prompt)}")
+        second = await AsyncRouter(store).route(CompletionRequest(prompt=prompt))
+        return first, stored, second
+
+    first, stored, second = asyncio.run(run())
+    assert not first.cache_hit
+    assert stored is not None
+    assert second.cache_hit and second.total_cost_usd == 0.0

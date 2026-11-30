@@ -57,6 +57,26 @@ def test_cache_hit_is_free():
     assert second.total_cost_usd == 0.0
 
 
+def test_cache_does_not_serve_a_free_form_answer_to_a_schema_request():
+    r = Router()
+    p = "Define the word ephemeral in one sentence."
+    schema = {"required": ["definition"], "types": {"definition": "string"}}
+    r.route(CompletionRequest(prompt=p))
+    res = r.route(CompletionRequest(prompt=p, json_schema=schema))
+    assert not res.cache_hit
+    ok, reasons = validate_schema(res.final.text, schema)
+    assert ok, reasons
+
+
+def test_cache_key_keeps_inner_whitespace():
+    from router.cache import cache_key
+
+    a = "def f():\n    if x:\n        return 1\n    return 2"
+    b = "def f():\n    if x:\n        return 1\n        return 2"
+    assert cache_key(a) != cache_key(b)
+    assert cache_key("  Hello  ") == cache_key("hello")
+
+
 def test_classifier_labels():
     c = HeuristicClassifier()
     assert c.classify(CompletionRequest(prompt="Translate hello to French.")) == Difficulty.EASY

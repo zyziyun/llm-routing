@@ -58,7 +58,7 @@ class Router:
 
     def route(self, request: CompletionRequest) -> RouteResult:
         # 1. Cache first.
-        cached = self.cache.get(request.prompt)
+        cached = self.cache.get(request.prompt, request.json_schema)
         if cached is not None:
             served = ProviderReply(**{**cached.__dict__, "tier": Tier.CACHE,
                                       "cost_usd": 0.0, "latency_ms": 1.0})
@@ -92,7 +92,7 @@ class Router:
         assert final is not None
         # 4. Cache only answers that passed the gate.
         if attempts and attempts[-1].verdict.acceptable:
-            self.cache.put(request.prompt, final)
+            self.cache.put(request.prompt, final, request.json_schema)
 
         return RouteResult(
             request=request, final=final, attempts=attempts, difficulty=difficulty,

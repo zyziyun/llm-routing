@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
+from router.cache import cache_key
 from router.classifier import HeuristicClassifier
 from router.gate import QualityGate
 from router.types import (
@@ -46,8 +47,8 @@ class AsyncRouter:
         self.providers = build_async_registry()
         self.breakers = {t: CircuitBreaker(store, t.value) for t in LADDER}
 
-    async def _cache_get(self, prompt: str) -> ProviderReply | None:
-        raw = await self.store.get(f"cache:{hash(prompt.strip().lower())}")
+    async def _cache_get(self, request: CompletionRequest) -> ProviderReply | None:
+        raw = await self.store.get(f"cache:{cache_key(request.prompt, request.json_schema)}")
         if not raw:
             return None
         import json
@@ -56,16 +57,16 @@ class AsyncRouter:
                              prompt_tokens=0, completion_tokens=0, cost_usd=0.0,
                              latency_ms=1.0, confidence=d.get("confidence", 1.0))
 
-    async def _cache_put(self, prompt: str, reply: ProviderReply) -> None:
+    async def _cache_put(self, request: CompletionRequest, reply: ProviderReply) -> None:
         import json
         await self.store.set(
-            f"cache:{hash(prompt.strip().lower())}",
+            f"cache:{cache_key(request.prompt, request.json_schema)}",
             json.dumps({"text": reply.text, "model": reply.model, "confidence": reply.confidence}),
             ttl=settings.cache_ttl_s,
         )
 
     async def route(self, request: CompletionRequest) -> RouteResult:
-        cached = await self._cache_get(request.prompt)
+        cached = await self._cache_get(request)
         if cached is not None:
             CACHE_HITS.inc()
             REQUESTS.labels(tier="cache", outcome="hit").inc()
@@ -113,7 +114,7 @@ class AsyncRouter:
                 COST.labels(tier=tier.value).inc(reply.cost_usd)
                 final = reply
                 if verdict.acceptable:
-                    await self._cache_put(request.prompt, reply)
+                    await self._cache_put(request, reply)
                     REQUESTS.labels(tier=tier.value, outcome="accepted").inc()
                     break
                 REQUESTS.labels(tier=tier.value, outcome="escalated").inc()
