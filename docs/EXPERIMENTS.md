@@ -39,7 +39,7 @@ meaningful cost axis to route against.
 
 > These quality numbers are self-scored by the frontier model and run high.
 > Experiment 3 measures the bias and Experiment 4 re-runs under an independent
-> judge (edge falls to 0.43, frontier to 0.79). The ordering here holds; the
+> judge (edge falls to 0.51, frontier to 0.77). The ordering here holds; the
 > levels are optimistic. Read the absolute numbers as a lenient upper bound.
 
 ## Finding 1: the ladder is not monotonic

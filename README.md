@@ -42,7 +42,7 @@ scored by an independent `claude-opus-5` judge. Full writeups and charts in
 
 1. **Cost-quality Pareto** — a gated router matches frontier quality at 59% lower cost, and the tier ladder turns out non-monotonic (a 2B scored below a 1B).
 2. **Constrained decoding** — with a clear prompt, small models already emit 100% valid JSON; the real win is an 11x token collapse, not validity.
-3. **Judge bias** — a model judging its own tier inflates it; a self-hosted judge is a lenient upper bound (edge 0.69 → 0.43 under an independent judge).
+3. **Judge bias** — a model judging its own tier inflates it; a self-hosted judge is a lenient upper bound (edge 0.87 → 0.58 under an independent judge).
 4. **Edge → cloud, 3 providers** — the router auto-selects the cloud by measured value, and an open model (DeepSeek) beat both proprietary frontiers on quality *and* cost.
 5. **Predictive routing** — deciding from the query alone (route once) has a 9x-cheaper ceiling than cascade, but a naive predictor realizes only half of it; the predictor is the work.
 6. **Serving a 72B** — vLLM continuous batching gives 12.1x throughput (vs 1.1x on Ollama), yet self-hosting still loses to a cheap hosted API until near-saturation.
@@ -81,7 +81,7 @@ PYTHONPATH=src uvicorn gateway.app:app --port 8000
 
 # on-device client (TypeScript) — routing core tests in Node, no browser
 cd packages/edge-client
-node --test                                    # 8 tests
+node --test                                    # 13 tests
 node eval/run-eval.ts                           # local vs cloud vs router
 npm install && npm run dev                      # browser app (WebGPU)
 ```
