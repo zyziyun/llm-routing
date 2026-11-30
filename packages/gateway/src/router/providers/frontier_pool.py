@@ -35,14 +35,18 @@ def check_pool(members: list, policy: str) -> None:
         raise ValueError(f"unknown frontier_select policy {policy!r}")
 
 
-def select_member(members: list[tuple[CloudTier, T]], policy: str) -> tuple[CloudTier, T]:
-    """The one selection rule, shared by the sync pool here and the gateway's
-    async pool, so the two cannot drift."""
+def rank_members(members: list[tuple[CloudTier, T]], policy: str) -> list[tuple[CloudTier, T]]:
+    """Members in preference order. The one ranking rule, shared by the sync
+    pool here and the gateway's async pool, so the two cannot drift."""
     if policy == "cheapest":
-        return min(members, key=lambda m: m[0].price_per_1k)
+        return sorted(members, key=lambda m: m[0].price_per_1k)
     # best_value: highest measured quality per dollar. Guard a free/local
     # member (price 0) so it doesn't divide by zero and always win blindly.
-    return max(members, key=lambda m: m[0].competence / (m[0].price_per_1k + 1e-9))
+    return sorted(members, key=lambda m: m[0].competence / (m[0].price_per_1k + 1e-9), reverse=True)
+
+
+def select_member(members: list[tuple[CloudTier, T]], policy: str) -> tuple[CloudTier, T]:
+    return rank_members(members, policy)[0]
 
 
 class FrontierPool:

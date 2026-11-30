@@ -13,6 +13,8 @@ from router.providers.base import estimate_tokens
 from router.providers.mock import _DIFF_PENALTY, _SCHEMA_PENALTY, _unit_hash
 from router.types import CompletionRequest, Difficulty, ProviderReply, Tier
 
+from ..settings import settings
+
 
 class AsyncMockProvider:
     def __init__(self, tier: Tier, cfg: TierConfig):
@@ -48,6 +50,8 @@ class AsyncMockProvider:
                 else f"[{tag}] partial/low-confidence answer")
 
     async def complete(self, request: CompletionRequest) -> ProviderReply:
+        if self.model in settings.mock_fail_models.split(","):
+            raise ConnectionError(f"injected failure for {self.model}")
         _, confidence, succeeds = self._decide(request)
         text = self._text(request, succeeds)
         p_tok, c_tok = estimate_tokens(request.prompt), estimate_tokens(text)

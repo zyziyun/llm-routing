@@ -17,6 +17,10 @@ COST = Counter("gw_cost_usd_total", "Estimated spend", ["tier"])
 ESCALATIONS = Counter("gw_escalations_total", "Tier escalations")
 CACHE_HITS = Counter("gw_cache_hits_total", "Cache hits")
 BREAKER_TRIPS = Counter("gw_breaker_trips_total", "Circuit breaker opens", ["provider"])
+FRONTIER_MEMBER_FAILURES = Counter(
+    "gw_frontier_member_failures_total",
+    "Frontier pool member calls that failed on a reliability error", ["member"],
+)
 RATE_LIMITED = Counter("gw_rate_limited_total", "Requests rejected by rate limit")
 BUDGET_BLOCKED = Counter("gw_budget_blocked_total", "Requests rejected by budget cap")
 INFLIGHT = Gauge("gw_inflight_requests", "In-flight requests")

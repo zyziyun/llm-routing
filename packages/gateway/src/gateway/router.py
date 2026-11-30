@@ -44,7 +44,7 @@ class AsyncRouter:
         self.store = store
         self.classifier = HeuristicClassifier()
         self.gate = QualityGate()
-        self.providers = build_async_registry()
+        self.providers = build_async_registry(store)
         self.breakers = {t: CircuitBreaker(store, t.value) for t in LADDER}
 
     async def _cache_get(self, request: CompletionRequest) -> ProviderReply | None:

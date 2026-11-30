@@ -34,6 +34,17 @@ class Settings(BaseSettings):
     breaker_window_s: int = 30
     breaker_cooldown_s: int = 15
 
+    # --- frontier pool failover (per member) ---
+    # A member that times out or errors is replaced by the next healthy one.
+    # Keep the member timeout under per_attempt_timeout_s, or a slow member
+    # leaves no time to fail over.
+    frontier_member_timeout_s: float = 12.0
+    frontier_max_failovers: int = 1
+
+    # --- fault injection (mock backend only), for demos and drills ---
+    # Comma-separated model names whose mock provider raises ConnectionError.
+    mock_fail_models: str = ""
+
     # --- auth / tenancy ---
     # JSON: {"<api_key>": {"tenant": "acme", "rpm": 120, "daily_usd": 5.0}}
     api_keys_json: str = ""

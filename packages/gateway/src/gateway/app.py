@@ -137,7 +137,10 @@ async def chat_completions(body: ChatRequest, authorization: str = Header(defaul
                   "total_tokens": result.final.prompt_tokens + result.final.completion_tokens},
         "x_gateway": {"tier": result.tier_answered.value, "difficulty": result.difficulty.value,
                       "escalations": result.escalations, "cache_hit": result.cache_hit,
-                      "cost_usd": result.total_cost_usd, "latency_ms": result.total_latency_ms},
+                      "cost_usd": result.total_cost_usd, "latency_ms": result.total_latency_ms,
+                      # set when the frontier is a pool: which cloud answered, after how many failovers
+                      "frontier_cloud": (result.final.raw or {}).get("frontier_cloud"),
+                      "frontier_failovers": (result.final.raw or {}).get("frontier_failovers")},
     })
 
 
