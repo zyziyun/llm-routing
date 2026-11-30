@@ -177,6 +177,14 @@ double-pays on every miss and loses to selecting one cloud up front, so the rout
 cost, not list price, since a reasoning model's real token bill only shows up after
 the fact. Adding a provider is a config entry, not a code change.
 
+In the gateway service each pool member has its own circuit breaker. A member
+whose breaker is open is skipped at selection, and a member that fails on a
+reliability error (timeout, connection failure, 429, 5xx) is replaced by the next
+healthy one, at most `GW_FRONTIER_MAX_FAILOVERS` times (default 1) and inside the
+tier's `GW_PER_ATTEMPT_TIMEOUT_S`. A reply the quality gate rejects does not
+trigger failover, and a 400 or 401 is raised as is. `bash demo/failover_drill.sh`
+takes a member down against a real server and shows each of these.
+
 ## Layout
 
 ```
