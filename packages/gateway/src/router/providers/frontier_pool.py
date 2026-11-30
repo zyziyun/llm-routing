@@ -17,29 +17,45 @@ mock. Adding a cloud is a config entry, not a code change.
 
 from __future__ import annotations
 
+from typing import TypeVar
+
 from ..config import CloudTier
 from ..types import CompletionRequest, ProviderReply, Tier
 from .base import Provider
+
+T = TypeVar("T")
+
+POLICIES = ("best_value", "cheapest")
+
+
+def check_pool(members: list, policy: str) -> None:
+    if not members:
+        raise ValueError("FrontierPool needs at least one member")
+    if policy not in POLICIES:
+        raise ValueError(f"unknown frontier_select policy {policy!r}")
+
+
+def select_member(members: list[tuple[CloudTier, T]], policy: str) -> tuple[CloudTier, T]:
+    """The one selection rule, shared by the sync pool here and the gateway's
+    async pool, so the two cannot drift."""
+    if policy == "cheapest":
+        return min(members, key=lambda m: m[0].price_per_1k)
+    # best_value: highest measured quality per dollar. Guard a free/local
+    # member (price 0) so it doesn't divide by zero and always win blindly.
+    return max(members, key=lambda m: m[0].competence / (m[0].price_per_1k + 1e-9))
 
 
 class FrontierPool:
     tier = Tier.FRONTIER
 
     def __init__(self, members: list[tuple[CloudTier, Provider]], policy: str = "best_value"):
-        if not members:
-            raise ValueError("FrontierPool needs at least one member")
-        if policy not in ("best_value", "cheapest"):
-            raise ValueError(f"unknown frontier_select policy {policy!r}")
+        check_pool(members, policy)
         self.members = members
         self.policy = policy
         self.model = self._select()[0].model
 
     def _select(self) -> tuple[CloudTier, Provider]:
-        if self.policy == "cheapest":
-            return min(self.members, key=lambda m: m[0].price_per_1k)
-        # best_value: highest measured quality per dollar. Guard a free/local
-        # member (price 0) so it doesn't divide by zero and always win blindly.
-        return max(self.members, key=lambda m: m[0].competence / (m[0].price_per_1k + 1e-9))
+        return select_member(self.members, self.policy)
 
     def complete(self, request: CompletionRequest) -> ProviderReply:
         cfg, provider = self._select()

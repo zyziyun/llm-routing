@@ -22,9 +22,21 @@ def _build(tier: Tier, backend: str, cfg: TierConfig) -> AsyncProvider:
     raise ValueError(f"unknown backend {backend!r}")
 
 
+def _build_frontier() -> AsyncProvider:
+    """A pool when FRONTIER_POOL_JSON is set (select one best-value cloud), else
+    the single frontier backend. Mirrors the router core's registry."""
+    if CONFIG.frontier_pool:
+        from .frontier_pool import AsyncFrontierPool
+
+        members = [(ct, _build(Tier.FRONTIER, ct.backend, ct.as_tier_config()))
+                   for ct in CONFIG.frontier_pool]
+        return AsyncFrontierPool(members, policy=CONFIG.frontier_select)
+    return _build(Tier.FRONTIER, settings.frontier_backend, CONFIG.frontier)
+
+
 def build_async_registry() -> dict[Tier, AsyncProvider]:
     return {
         Tier.EDGE: _build(Tier.EDGE, settings.edge_backend, CONFIG.edge),
         Tier.CHEAP: _build(Tier.CHEAP, settings.cheap_backend, CONFIG.cheap),
-        Tier.FRONTIER: _build(Tier.FRONTIER, settings.frontier_backend, CONFIG.frontier),
+        Tier.FRONTIER: _build_frontier(),
     }

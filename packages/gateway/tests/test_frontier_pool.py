@@ -80,3 +80,58 @@ def test_router_escalates_to_pool_without_cascading_clouds():
     # frontier appears at most once in the attempt trail -- routed to, not walked.
     assert [a.tier for a in res.attempts].count(Tier.FRONTIER) == 1
     assert ds[1].calls == 1 and sonnet[1].calls == 0
+
+
+# ---- the gateway service uses the same rule through an async pool ----
+
+class _AsyncCounting:
+    def __init__(self, inner):
+        self.inner = inner
+        self.model = inner.model
+        self.tier = inner.tier
+        self.calls = 0
+
+    async def complete(self, request):
+        self.calls += 1
+        return await self.inner.complete(request)
+
+
+def _async_member(name, price, competence):
+    from gateway.providers.mock import AsyncMockProvider
+
+    ct = CloudTier(name=name, backend="mock", model=f"{name}-model",
+                   price_per_1k=price, base_latency_ms=1.0, competence=competence)
+    return ct, _AsyncCounting(AsyncMockProvider(Tier.FRONTIER, ct.as_tier_config()))
+
+
+def test_async_pool_selects_one_cloud_and_calls_only_it():
+    import asyncio
+
+    from gateway.providers.frontier_pool import AsyncFrontierPool
+
+    ds = _async_member("deepseek", price=0.0007, competence=0.90)
+    sonnet = _async_member("sonnet", price=0.003, competence=0.85)
+    pool = AsyncFrontierPool([ds, sonnet], policy="best_value")
+
+    reply = asyncio.run(pool.complete(CompletionRequest(prompt="hard reasoning task",
+                                                        metadata={"difficulty": "hard"})))
+    assert reply.raw["frontier_cloud"] == "deepseek"
+    assert reply.tier == Tier.FRONTIER
+    assert ds[1].calls == 1 and sonnet[1].calls == 0
+
+
+def test_gateway_registry_builds_the_pool_from_config(monkeypatch):
+    from dataclasses import replace
+
+    from gateway.providers import registry
+    from gateway.providers.frontier_pool import AsyncFrontierPool
+
+    members = (
+        CloudTier("deepseek", "mock", "deepseek-chat", 0.0007, 1.0, 0.90),
+        CloudTier("gpt5", "mock", "gpt-5", 0.010, 1.0, 0.80),
+    )
+    monkeypatch.setattr(registry, "CONFIG", replace(registry.CONFIG, frontier_pool=members))
+
+    frontier = registry.build_async_registry()[Tier.FRONTIER]
+    assert isinstance(frontier, AsyncFrontierPool)
+    assert frontier.model == "deepseek-chat"
