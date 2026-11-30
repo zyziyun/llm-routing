@@ -26,6 +26,18 @@ cd packages/gateway
 bash demo/live_demo.sh
 ```
 
+## 1c. Fault-injection drill: frontier pool failover
+
+Boots a real server with a two-cloud frontier pool, takes the preferred cloud
+down, and shows failover on error, the member's own breaker opening, the dead
+member being skipped, the trial call after cooldown, a 503 when every cloud is
+down, and the same path driven from the edge client.
+
+```bash
+cd packages/gateway
+bash demo/failover_drill.sh
+```
+
 ## 2. Full stack: gateway + Prometheus + Grafana
 
 Real metrics scraped into Prometheus and graphed in Grafana.
