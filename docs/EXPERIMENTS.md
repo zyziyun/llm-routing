@@ -302,6 +302,11 @@ GPU. Compare Experiment 2's dry-run against local Ollama, which gained 1.1x:
 Ollama serves one stream at a time, vLLM packs the batch. Cost per token tracks
 inversely: $18/1M idle, $1.52/1M full.
 
+One caveat on the top of the curve: each level sends 24 requests in total, so the
+level labelled 32 never had more than 24 in flight, and the level labelled 16 ran
+16 and then a tail of 8. The top two rows understate throughput at their labels.
+Rerun with `REQS_PER_LEVEL` at least four times the concurrency to fill them.
+
 **But self-hosting a 72B still loses to the hosted API here.** Even at 32
 concurrent — 12x batched — self-hosted output costs $1.52/1M, still above
 DeepSeek's ~$1.10. Extrapolating the curve, break-even sits near ~300 tokens/s,
