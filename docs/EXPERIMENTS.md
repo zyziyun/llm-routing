@@ -216,9 +216,10 @@ human. It picked `deepseek` every time — see below.
 **The open-weight model won on both axes.** `deepseek-chat`, served through a
 cheap OpenAI-compatible API, scored 0.90 — higher than `claude-sonnet-5` (0.84)
 and `gpt-5` (0.75) — at $0.0026, roughly 16x cheaper than sonnet and 29x cheaper
-than gpt-5. `gpt-5` also hit its own trap: on one hard task it spent its entire
-reasoning-token budget and returned empty, scoring 0 at the run's highest
-single-call cost ($0.02). The best-value-cloud selector chose deepseek
+than gpt-5. `gpt-5` also hit its own trap: on two of the three hard tasks it used
+its whole 2,000-token output budget, which reasoning tokens count against, and
+scored 0, each at the run's highest single-call cost ($0.02). The
+best-value-cloud selector chose deepseek
 unanimously, which is exactly the provider-agnostic behavior you want.
 
 **Cascade still loses to selecting one cloud.** Walking every cloud in series
